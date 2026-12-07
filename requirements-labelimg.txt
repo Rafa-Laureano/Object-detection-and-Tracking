@@ -1,0 +1,5 @@
+labelImg==1.8.6
+PyQt5==5.15.11
+lxml
+
+setuptools==80.9.0
