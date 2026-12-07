@@ -7,7 +7,8 @@ from ultralytics import YOLO
 
 from predict import predict_and_save
 from prepare_dataset import box_count as count_boxes
-from projeto import MODEL_DIR
+from projeto import BASE_WEIGHTS, MODEL_DIR
+from checkpoint_compat import adapt_legacy_attention
 
 PROJECT = Path(__file__).resolve().parent
 DATASET = PROJECT / "dataset"
@@ -52,8 +53,12 @@ def main():
     args = parser.parse_args()
     if args.epochs < 1:
         parser.error("--epochs deve ser pelo menos 1")
+    if not 0 < args.conf <= 1:
+        parser.error("--conf deve estar entre 0 e 1.")
     dataset = args.dataset.resolve()
     classes_file = dataset / "classes.txt"
+    if not classes_file.is_file():
+        parser.error(f"Dataset não preparado: {classes_file}. Execute prepare_dataset.py primeiro.")
     names = [
         line.strip()
         for line in classes_file.read_text(encoding="utf-8-sig").splitlines()
@@ -83,7 +88,8 @@ def main():
         encoding="utf-8",
     )
 
-    model = YOLO(str(PROJECT / "yolo12n.pt"))
+    model = YOLO(str(BASE_WEIGHTS))
+    adapt_legacy_attention(model.model)
     model.train(
         data=str(config),
         epochs=args.epochs,

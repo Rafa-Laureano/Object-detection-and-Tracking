@@ -8,6 +8,8 @@ from projeto import PROJECT, trained_weights
 
 
 def predict_and_save(source, weights, conf, name, *, video=False):
+    if not 0 < conf <= 1:
+        raise ValueError("A confiança deve estar entre 0 e 1.")
     for path in (source, weights):
         if not path.exists():
             raise FileNotFoundError(path)

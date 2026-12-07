@@ -4,7 +4,7 @@ from pathlib import Path
 from ultralytics import YOLO
 
 from checkpoint_compat import adapt_legacy_attention
-from projeto import PROJECT, VIDEO, COURSE, trained_weights
+from projeto import PROJECT, VIDEO, trained_weights, BASE_WEIGHTS
 
 CONF_CORREDOR = 0.50
 CONF_TRAFEGO = 0.10
@@ -12,7 +12,8 @@ CONF_TRAFEGO = 0.10
 
 def tracking_options(description):
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("--traffic", action="store_true", help="Reproduzir o Day 3 com carros.")
+    parser.add_argument("--traffic", action="store_true", help="Modo carros: linha vertical, direita para esquerda.")
+    parser.add_argument("--target", help="Nome da classe a rastrear (padrão: person ou car no modo traffic).")
     parser.add_argument("--source", type=Path, help="Vídeo de entrada.")
     parser.add_argument("--weights", type=Path, help="Checkpoint YOLO.")
     parser.add_argument("--conf", type=float, help="Confiança mínima do detector.")
@@ -21,16 +22,19 @@ def tracking_options(description):
     if args.conf is None:
         args.conf = CONF_TRAFEGO if args.traffic else CONF_CORREDOR
     if args.source is None:
-        args.source = COURSE / "traffic_video.mp4" if args.traffic else VIDEO
+        if args.traffic:
+            parser.error("No modo --traffic, informe --source com seu vídeo de trânsito.")
+        args.source = VIDEO
     if args.weights is None:
-        args.weights = COURSE / "best.pt" if args.traffic else trained_weights()
+        args.weights = BASE_WEIGHTS if args.traffic else trained_weights()
+    args.target = args.target or ("car" if args.traffic else "person")
     if args.line is None:
         args.line = 0.50 if args.traffic else 0.68
     if not (0 < args.line < 1 and 0 < args.conf < 1):
         parser.error("--line e --conf devem ficar entre 0 e 1.")
     for path in (args.weights, args.source):
         if not path.is_file():
-            raise FileNotFoundError(path)
+            parser.error(f"Arquivo não encontrado: {path}")
     return args
 
 
@@ -41,17 +45,24 @@ def load_detector(weights):
     return model
 
 
+def target_class_ids(model, target):
+    ids = [i for i, name in model.names.items() if name == target]
+    if not ids:
+        raise ValueError(f"Classe {target!r} ausente do modelo. Classes disponíveis: {model.names}")
+    return ids
+
+
 def main():
     args = tracking_options("Rastreia com ByteTrack e conta cruzamentos uma vez por ID.")
     model = load_detector(args.weights)
-    target = "car" if args.traffic else "person"
-    if target not in model.names.values():
-        raise ValueError(f"O checkpoint precisa conter a classe '{target}' para esta contagem.")
+    target = args.target
+    class_ids = target_class_ids(model, target)
     results = model.track(
         source=str(args.source),
         tracker="bytetrack.yaml",
         device="cpu",
         conf=args.conf,
+        classes=class_ids,
         stream=True,
         save=True,
         project=str(PROJECT / "runs" / "tracking"),

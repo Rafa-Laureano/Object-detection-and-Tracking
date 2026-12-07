@@ -10,7 +10,7 @@ for env_dir in .venv .venv-labelimg; do
         elif command -v uv >/dev/null; then
             uv venv --python 3.12 --seed "$env_dir"
         else
-            echo "Instale Python 3.12 com venv ou use a opção uv da seção 1 do LEIA-ME.md." >&2
+            echo "Instale Python 3.12 com venv ou use a opção uv da seção de instalação do README.md." >&2
             exit 1
         fi
     fi

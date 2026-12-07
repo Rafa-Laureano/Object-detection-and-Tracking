@@ -1,5 +1,5 @@
 
-,import argparse
+import argparse
 import math
 from pathlib import Path
 from shutil import copy2
@@ -41,6 +41,8 @@ def main():
     images = sorted(args.frames.glob("frame_*.jpg"), key=lambda p: int(p.stem.split("_")[-1]))
     if len(images) < 2:
         parser.error(f"Extraia pelo menos duas imagens em {args.frames}.")
+    if not args.classes.is_file():
+        parser.error(f"Arquivo de classes não encontrado: {args.classes}")
     names = args.classes.read_text(encoding="utf-8-sig").splitlines()
     classes = args.labels / "classes.txt"
     if not names or any(not n.strip() for n in names) or len(set(names)) != len(names):

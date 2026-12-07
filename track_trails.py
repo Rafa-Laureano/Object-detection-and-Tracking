@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 from ultralytics.utils.files import increment_path
 
-from track_video import tracking_options, load_detector
+from track_video import tracking_options, load_detector, target_class_ids
 from projeto import PROJECT
 
 TRAIL_LENGTH = 40
@@ -36,6 +36,7 @@ def main():
         tracker="bytetrack.yaml",
         device="cpu",
         conf=args.conf,
+        classes=target_class_ids(model, args.target),
         stream=True,
         save=False,
         verbose=False,

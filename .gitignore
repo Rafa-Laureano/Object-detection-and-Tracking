@@ -1,0 +1,21 @@
+# Local environments and IDE settings
+.venv/
+.venv-labelimg/
+.idea/
+.vscode/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+# Generated datasets, labels, predictions and model checkpoints
+/runs/
+/modelos/
+/video_frames*/
+/labelimg_labels*/
+/dataset*/
+/frames_*/
+/rotulos_*/
+/minhas_anotacoes/
+*.cache
+*.pt
+!/models/yolo12n.pt
